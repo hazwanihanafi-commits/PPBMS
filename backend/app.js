@@ -1,64 +1,179 @@
-// backend/index.js
+import express from "express";
+import cors from "cors";
 
-import app from "./app.js";
 import cron from "node-cron";
-import { generateExpectedTimeline } from "./cron/expectedTimeline.js";
+import { runAutoDelayDetection } from "./jobs/runAutoDelayDetection.js";
 
-const PORT = process.env.PORT || 10000;
-const APP_ENV = process.env.APP_ENV || "staging";
+import authRoutes from "./routes/auth.js";
+import adminAuthRoutes from "./routes/adminAuth.js";
+import studentRoutes from "./routes/student.js";
+import supervisorRoutes from "./routes/supervisor.js";
+import adminRoutes from "./routes/admin.js";
+import alertsRoutes from "./routes/alerts.js";
+import systemRoutes from "./routes/system.js";
+import supervisorRemarkRoutes from "./routes/supervisorRemark.js";
+import orientationRoutes from "./routes/orientation.js";
 
-const ENABLE_EXPECTED_TIMELINE_CRON =
-  process.env.ENABLE_EXPECTED_TIMELINE_CRON === "true";
+// NEW: Assessment Hub
+import assessmentHubRoutes from "./routes/assessmentHub.js";
 
-let cronStarted = false;
+const app = express();
 
-app.listen(PORT, () => {
+/* ================= CORE MIDDLEWARE ================= */
 
-  console.log(`🚀 Backend running on port ${PORT}`);
-  console.log(`🌐 Environment: ${APP_ENV}`);
+// CORS MUST BE FIRST
 
-  if (!ENABLE_EXPECTED_TIMELINE_CRON) {
-    console.log("🛑 Expected Timeline Cron DISABLED");
-    return;
-  }
+app.use(
+  cors({
+    origin: [
+      "https://ppbms.my",
+      "https://www.ppbms.my",
+      "https://ppbms-frontend.onrender.com",
+      "https://ppbms-frontend-staging.onrender.com",
+      "http://localhost:3000"
+    ],
+    methods: [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS"
+    ],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization"
+    ],
+    credentials: true
+  })
+);
 
-  if (!cronStarted) {
+// Body parser
+app.use(express.json());
 
-    cronStarted = true;
+/* ================= NO CACHE ================= */
 
-    console.log("🕒 Setting up cron tasks...");
+app.use((req, res, next) => {
 
-    cron.schedule(
-      "0 2 * * *",
-      async () => {
-        try {
+  res.setHeader(
+    "Cache-Control",
+    "no-store, no-cache, must-revalidate, proxy-revalidate"
+  );
 
-          console.log(
-            "🔄 CRON START: Generating expected timeline..."
-          );
+  res.setHeader(
+    "Pragma",
+    "no-cache"
+  );
 
-          await generateExpectedTimeline();
+  res.setHeader(
+    "Expires",
+    "0"
+  );
 
-          console.log(
-            "✅ CRON DONE: Expected timeline updated."
-          );
+  next();
+});
 
-        } catch (err) {
+/* ================= HEALTH CHECK ================= */
 
-          console.error(
-            "❌ CRON ERROR:",
-            err.message
-          );
+app.get("/", (_, res) => {
 
-        }
-      },
-      {
-        timezone: "Asia/Kuala_Lumpur"
-      }
-    );
-
-    console.log("📌 Cron initialized successfully.");
-
-  }
+  res.json({
+    status: "PPBMS backend running",
+    environment: process.env.APP_ENV || "staging",
+    assessmentHub: "enabled",
+    automaticDelayDetection:
+      process.env.ENABLE_AUTO_DELAY_DETECTION === "true"
+        ? "enabled"
+        : "disabled"
+  });
 
 });
+
+/* ================= ROUTES ================= */
+
+// Authentication
+
+app.use("/auth", authRoutes);
+
+app.use("/admin-auth", adminAuthRoutes);
+
+// Existing APIs
+
+app.use("/api/student", studentRoutes);
+
+app.use("/api/supervisor", supervisorRoutes);
+
+app.use("/api/admin", adminRoutes);
+
+app.use("/api/orientation", orientationRoutes);
+
+// NEW: Assessment Hub API
+
+app.use("/api/assessment-hub", assessmentHubRoutes);
+
+// Alerts and system
+
+app.use("/alerts", alertsRoutes);
+
+app.use("/system", systemRoutes);
+
+/* ================= AUTOMATIC DELAY DETECTION ================= */
+
+// Disabled by default.
+// Enable only in an approved environment.
+
+if (process.env.ENABLE_AUTO_DELAY_DETECTION === "true") {
+
+  cron.schedule("0 2 * * *", async () => {
+
+    console.log(
+      "Running automatic delay detection job..."
+    );
+
+    try {
+
+      await runAutoDelayDetection();
+
+      console.log(
+        "Delay detection completed"
+      );
+
+    } catch (err) {
+
+      console.error(
+        "Delay detection failed:",
+        err
+      );
+
+    }
+
+  });
+
+  console.log(
+    "Automatic delay detection ENABLED"
+  );
+
+} else {
+
+  console.log(
+    "Automatic delay detection DISABLED"
+  );
+
+}
+
+/* ================= ERROR HANDLER ================= */
+
+app.use((err, req, res, next) => {
+
+  console.error(
+    "Unhandled error:",
+    err
+  );
+
+  res.status(500).json({
+    error: "Internal server error"
+  });
+
+});
+
+export default app;
