@@ -16,6 +16,7 @@ import supervisorRemarkRoutes
 import orientationRoutes
   from "./routes/orientation.js";
 
+import assessmentHub from "./routes/assessmentHub.js";
 const app = express();
 
 /* ================= CORE MIDDLEWARE ================= */
@@ -65,6 +66,7 @@ app.use("/admin-auth", adminAuthRoutes);
 app.use("/api/student", studentRoutes);
 app.use("/api/supervisor", supervisorRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/assessment-hub", assessmentHub);
 app.use(
   "/api/orientation",
   orientationRoutes
