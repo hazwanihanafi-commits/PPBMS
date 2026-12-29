@@ -11,4 +11,10 @@ export function thesis(rows,n,mapping){
  const groups={}; rows.forEach((r,i)=>{(groups[map[i]]??=[]).push(available(r));});
  return Object.fromEntries(Object.entries(groups).map(([p,a])=>['PLO'+p,a.some(v=>v===null)?null:a.reduce((s,v)=>s+v,0)/a.length]));
 }
-export function progress(a){if(!Array.isArray(a)||a.length!==5||a.some(v=>v===null||v===''))throw Error('Five scores required');return {PLO4:available(a.slice(0,3)),PLO8:available(a.slice(3))};}
+export function progress(a){
+ if(!Array.isArray(a)||a.length!==5) throw Error('Five criteria required');
+ const na=typeof a[2]==='string' && ['na','n/a','not applicable'].includes(a[2].trim().toLowerCase());
+ const required=na?[a[0],a[1],a[3],a[4]]:a;
+ if(required.some(v=>v===null||v===undefined||v==='')) throw Error('Required score missing');
+ return {PLO4:available(na?a.slice(0,2):a.slice(0,3)),PLO8:available(a.slice(3))};
+}
