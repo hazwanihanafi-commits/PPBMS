@@ -12,7 +12,7 @@ let cronStarted = false;
 app.listen(PORT, () => {
   console.log(`🚀 Backend running on port ${PORT}`);
 
-  if (!cronStarted) {
+  if (!cronStarted && process.env.ENABLE_EXPECTED_TIMELINE_CRON === "true") {
     cronStarted = true;
 
     console.log("🕒 Setting up cron tasks...");
