@@ -17,6 +17,8 @@ import orientationRoutes from "./routes/orientation.js";
 // NEW: Assessment Hub
 import assessmentHubRoutes from "./routes/assessmentHub.js";
 
+import studentRegistryRoutes from "./routes/studentRegistry.js";
+
 const app = express();
 
 /* ================= CORE MIDDLEWARE ================= */
@@ -103,6 +105,7 @@ app.use("/api/student", studentRoutes);
 
 app.use("/api/supervisor", supervisorRoutes);
 
+app.use("/api/admin/student-registry", studentRegistryRoutes);
 app.use("/api/admin", adminRoutes);
 
 app.use("/api/orientation", orientationRoutes);
