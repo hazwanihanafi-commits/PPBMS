@@ -21,6 +21,7 @@ function Sidebar({ onLogout }) {
     <div className="w-64 bg-gray-900 text-white min-h-screen p-6">
       <h2 className="text-xl font-bold mb-6">PPBMS</h2>
       <Link href="/admin" className="block mb-4">Dashboard</Link>
+      <Link href="/admin/student-registry" className="block mb-4">Student Registry</Link>
       <button onClick={onLogout} className="bg-red-500 px-4 py-2 rounded-xl w-full">
         Logout
       </button>
