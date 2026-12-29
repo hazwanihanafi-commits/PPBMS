@@ -33,7 +33,7 @@ export function aggregateProgrammeFinalPLO(studentFinalPLOList = []) {
     result[plo] = {
       achievedStudents: d.achieved,
       totalStudents: d.total,
-      percent: percent ? Number(percent.toFixed(1)) : null,
+      percent: percent !== null ? Number(percent.toFixed(1)) : null,
       status:
         d.total === 0
           ? "Not Assessed"
